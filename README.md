@@ -114,13 +114,37 @@ docker run --rm -p 8080:8080 \
 
 ## Deploy to Railway
 
-1. Push this repo to GitHub and create a Railway project from it (or `railway up`). Railway detects the `Dockerfile` (also pinned in `railway.toml`).
-2. **Add a Volume** to the service mounted at `/app/data` — without it the SQLite file is wiped on every redeploy.
-3. Set service variables:
-   - `EXTERNAL_API_KEY` — a long random secret.
-   - `DATABASE_URL=sqlite:///app/data/blog.db` (matches the volume mount; this is also the Docker default).
-   - Optionally `RATE_LIMIT_PER_SECOND` / `RATE_LIMIT_BURST`.
-4. Railway provides `PORT` and routes the public domain to it. The healthcheck path `/health` is preconfigured in `railway.toml`.
+### Steps
+
+1. Create a Railway project from this GitHub repo (or run `railway up`). Railway auto-detects the `Dockerfile` (also pinned in `railway.toml`).
+2. **Add a Volume** to the service mounted at **`/app/data`** — without it the SQLite file is wiped on every redeploy (the container filesystem is ephemeral).
+3. Set the service variables (see table below).
+4. Deploy. Railway provides `PORT`, routes the public domain to it, and uses the `/health` healthcheck preconfigured in `railway.toml`.
+
+### Environment variables
+
+**Required:**
+
+| Variable | Example | Notes |
+|----------|---------|-------|
+| `EXTERNAL_API_KEY` | output of `openssl rand -hex 32` | Bearer token for `POST /posts`. **The app refuses to start without it.** |
+
+**Recommended (so data survives redeploys):**
+
+| Variable | Value | Notes |
+|----------|-------|-------|
+| `DATABASE_URL` | `sqlite:///app/data/blog.db` | Must point at the mounted volume. Already the Docker default, so set it only if your volume path differs. |
+
+**Optional (sensible defaults):**
+
+| Variable | Default | Notes |
+|----------|---------|-------|
+| `PORT` | `8080` | **Railway sets this automatically — do not set it yourself.** |
+| `RATE_LIMIT_PER_SECOND` | `2` | Steady token refill rate per client IP. |
+| `RATE_LIMIT_BURST` | `10` | Max requests in a burst before `429`. |
+| `RUST_LOG` | `info` | Log verbosity. |
+
+> **TL;DR:** in practice you only need to set **`EXTERNAL_API_KEY`** and attach a **volume at `/app/data`**. Everything else has working defaults.
 
 ## Notes
 
