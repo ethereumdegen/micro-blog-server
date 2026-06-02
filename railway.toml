@@ -1,0 +1,17 @@
+# Railway service configuration.
+# Docs: https://docs.railway.com/reference/config-as-code
+
+[build]
+builder = "dockerfile"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "micro-blog-server"
+healthcheckPath = "/health"
+healthcheckTimeout = 100
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 10
+
+# A persistent volume is required so the SQLite file survives redeploys.
+# Create one in the Railway dashboard (Service -> Volumes) mounted at /app/data,
+# then ensure DATABASE_URL=sqlite:///app/data/blog.db (the Dockerfile default).
